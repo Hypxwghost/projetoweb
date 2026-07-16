@@ -1,16 +1,16 @@
-const cps = "images/copas/";
-const crg = "images/coringas/";
-const spd = "images/espadas/";
-const ors = "images/ouros/";
-const ps = "images/paus/";
+const caminhoCopas = "images/copas/";
+const caminhoCoringas = "images/coringas/";
+const caminhoEspadas = "images/espadas/";
+const caminhoOuros = "images/ouros/";
+const caminhoPaus = "images/paus/";
 
-const c_brdR = '5px'; //  carta border radius
-const c_wth = '128px'; // carta width
-const c_hth = '240px'; // carta height
+const raioBordaCarta = '5px'; //  carta border radius
+const larguraCarta = '128px'; // carta width
+const alturaCarta = '240px'; // carta height
 
 const btnDraw = document.getElementById('btnDraw');
 const btnHold = document.getElementById('btnHold');
-const btnRestart = document.getElementById('btnRestart')
+const btnRestart = document.getElementById('btnRestart');
 
 const baralho = [
     { naipe: 'copas', abrev: 'c' },
@@ -19,113 +19,115 @@ const baralho = [
     { naipe: 'espadas', abrev: 'e' },
 ];
 
-const cartas = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'];
+const valoresCartas = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'];
 
-let coringas = ['C8_JKR', 'G_JKR', 'F_JKR', 'A_JKR'];
-let coringas_deck = 4;
+let cartasCoringa = ['cazum', 'godenot', 'felps', 'alanzoka'];
+let quantidadeCoringas = cartasCoringa.length;
 
+let jogadorSegurou = false;
+let botSegurou = false;
 
-let plrHold = false;
-let botHold = false;
+let quantidadeCartasJogador = 0;
+let quantidadeCartasBot = 0;
 
-let p_cartas = 0;
-let b_cartas = 0;
+let maoJogador = [];
+let maoBot = [];
 
-let plyr1 = [];
-let bot = [];
+let pontosJogador = 0;
+let pontosBot = 0;
 
-let p_pontos = 0;
-let b_pontos = 0;
+let valorCoringaG = gerarNumeroAleatorio(6) + 1;
+let valorCoringaA = gerarNumeroAleatorio(10) + 1;
 
-let g_valor = RNG(6) + 1;
-let a_valor = RNG(10) + 1;
+// DEBUG
 
-console.log(g_valor);
-console.log(a_valor);
+//console.log(valorCoringaG);
+//console.log(valorCoringaA);
 
-
-function teste(valor) {
+/* function mostrarMao(valor) {
     if (valor == 1) {
-        plyr1.forEach(function (c) {
-            console.log("mão : " + c);
+        maoJogador.forEach(function (carta) {
+            console.log("mão : " + carta);
         });
     }
 
     if (valor == 0) {
-        bot.forEach(function (c) {
-            console.log("mão bot: " + c);
+        maoBot.forEach(function (carta) {
+            console.log("mão bot: " + carta);
         });
     }
 }
+ */
 
+//  FUNÇÕES JOGO
 
-// ------------------------------------------------------------------------------ FUNCOES JOGO
-
-function RNG(max_ni) {
-    return Math.floor(Math.random() * max_ni);
+function gerarNumeroAleatorio(maximo) {
+    return Math.floor(Math.random() * maximo);
 }
 
 function botJoga() {
-    if (b_cartas < 5 && !botHold) {
-        const carta_selec = selecionaCarta(0);
+    if (quantidadeCartasBot < 5 && !botSegurou) {
+        const cartaSelecionada = selecionarCarta(0);
 
         //----- padrao da carta bot
-        carta_selec.style.width = c_wth;
-        carta_selec.style.height = c_hth;
-        carta_selec.style.borderRadius = c_brdR;
-        carta_selec.style.backgroundColor = 'white';
-        carta_selec.style.transform = 'scaleY(-1)';
+        cartaSelecionada.style.width = larguraCarta;
+        cartaSelecionada.style.height = alturaCarta;
+        cartaSelecionada.style.borderRadius = raioBordaCarta;
+        cartaSelecionada.style.backgroundColor = 'white';
+        cartaSelecionada.style.transform = 'scaleY(-1)';
         // --------------------
 
-        var posicao = document.getElementById('b_c_' + b_cartas);
-        posicao.appendChild(carta_selec);
+        const posicao = document.getElementById('b_c_' + quantidadeCartasBot);
+        posicao.appendChild(cartaSelecionada);
 
-        b_cartas++;
+        quantidadeCartasBot++;
     }
 
-    calcPontos();
+    calcularPontos();
 
-    if (b_pontos >= 16) {
-        botHold = true;
+    if (pontosBot >= 16) {
+        botSegurou = true;
         document.getElementById('b_isHold').innerText = 'HOLD';
     }
 
-    teste(0);
-    if (b_cartas == 5){
-        botHold = true;
+    // DEBUG
+    /* mostrarMao(0);
+    if (quantidadeCartasBot == 5) {
+        botSegurou = true;
         document.getElementById('b_isHold').innerText = 'HOLD';
-    }
-    verificaFim();
-    if (!botHold && plrHold) botJoga();
+    } */
+
+    verificarFimJogo();
+    if (!botSegurou && jogadorSegurou) botJoga();
 }
 
-function calcPontos() {
-    let czm_p = false;
-    let czm_b = false;
+function calcularPontos() {
+    let coringaJogador = false;
+    let coringaBot = false;
 
-    p_pontos = 0;
-    b_pontos = 0;
+    pontosJogador = 0;
+    pontosBot = 0;
 
-    bot.forEach(e => {
-        if (isNaN(e)) {
-            if (e == 'A' || e == 'J' || e == 'Q' || e == 'K') {
-                b_pontos += 10;
+    maoBot.forEach(carta => {
+        if (isNaN(carta)) {
+            if (carta == 'A' || carta == 'J' || carta == 'Q' || carta == 'K') {
+                pontosBot += 10;
             } else {
-                switch (e) {
-                    case 'C8_JKR':
-                        czm_b = true;
+                switch (carta) {
+                    case 'cazum':
+                        coringaBot = true;
                         break;
-                    case 'F_JKR':
+                    case 'felps':
                         const mesa = document.getElementById('mesa');
                         mesa.style.backgroundImage = "url('images/Felps_Real.png')";
-                        b_pontos += 5;
+                        pontosBot += 5;
                         break;
-                    case 'G_JKR':
-                        b_pontos += g_valor;
-                        p_pontos -= g_valor;
+                    case 'godenot':
+                        pontosBot += valorCoringaG;
+                        pontosJogador -= valorCoringaG;
                         break;
-                    case 'A_JKR':
-                        b_pontos += a_valor;
+                    case 'alanzoka':
+                        pontosBot += valorCoringaA;
                         break;
                     default:
                         console.log("ERRO CALCULO PONTOS CORINGAS");
@@ -133,37 +135,37 @@ function calcPontos() {
                 }
             }
         } else {
-            b_pontos += parseInt(e);
+            pontosBot += parseInt(carta);
         }
     });
-    if (b_pontos > 21) {
-        bot.forEach(e => {
-            if (e == 'A' && b_pontos > 21) {
-                b_pontos -= 9;
+    if (pontosBot > 21) {
+        maoBot.forEach(carta => {
+            if (carta == 'A' && pontosBot > 21) {
+                pontosBot -= 9;
             }
         });
     }
 
-    plyr1.forEach(e => {
-        if (isNaN(e)) {
-            if (e == 'A' || e == 'J' || e == 'Q' || e == 'K') {
-                p_pontos += 10;
+    maoJogador.forEach(carta => {
+        if (isNaN(carta)) {
+            if (carta == 'A' || carta == 'J' || carta == 'Q' || carta == 'K') {
+                pontosJogador += 10;
             } else {
-                switch (e) {
-                    case 'C8_JKR':
-                        czm_p = true;
+                switch (carta) {
+                    case 'cazum':
+                        coringaJogador = true;
                         break;
-                    case 'F_JKR':
+                    case 'felps':
                         const mesa = document.getElementById('mesa');
                         mesa.style.backgroundImage = "url('images/Felps_Real.png')";
-                        p_pontos += 5;
+                        pontosJogador += 5;
                         break;
-                    case 'G_JKR':
-                        p_pontos += g_valor;
-                        b_pontos -= g_valor;
+                    case 'godenot':
+                        pontosJogador += valorCoringaG;
+                        pontosBot -= valorCoringaG;
                         break;
-                    case 'A_JKR':
-                        p_pontos += a_valor;
+                    case 'alanzoka':
+                        pontosJogador += valorCoringaA;
                         break;
                     default:
                         console.log("ERRO CALCULO PONTOS CORINGAS");
@@ -171,173 +173,175 @@ function calcPontos() {
                 }
             }
         } else {
-            p_pontos += parseInt(e);
+            pontosJogador += parseInt(carta);
         }
     });
 
-    if (czm_b) {
-        b_pontos = Math.floor(b_pontos * 0.);
-        b_pontos += 8;
-        p_pontos = Math.ceil(p_pontos * 0.8);
+    if (coringaBot) {
+        pontosBot = Math.floor(pontosBot * 0.8);
+        pontosBot += 8;
+        pontosJogador = Math.ceil(pontosJogador * 0.8);
     }
 
-    if (czm_p) {
-        p_pontos = Math.floor(p_pontos * 0.8);
-        p_pontos += 8;
-        b_pontos = Math.ceil(b_pontos * 0.8);
+    if (coringaJogador) {
+        pontosJogador = Math.floor(pontosJogador * 0.8);
+        pontosJogador += 8;
+        pontosBot = Math.ceil(pontosBot * 0.8);
     }
 
-    if (b_pontos > 21) {
-        bot.forEach(e => {
-            if (e == 'A' && b_pontos > 21) {
-                b_pontos -= 9;
+    if (pontosBot > 21) {
+        maoBot.forEach(carta => {
+            if (carta == 'A' && pontosBot > 21) {
+                pontosBot -= 9;
             }
         });
     }
 
-    
-    if (p_pontos > 21) {
-        plyr1.forEach(e => {
-            if (e == 'A' && p_pontos > 21) {
-                p_pontos -= 9;
+    if (pontosJogador > 21) {
+        maoJogador.forEach(carta => {
+            if (carta == 'A' && pontosJogador > 21) {
+                pontosJogador -= 9;
             }
         });
     }
 
-    let placar_p = document.getElementById('placar_p');
-    let placar_b = document.getElementById('placar_b');
+    const placarJogador = document.getElementById('placar_p');
+    const placarBot = document.getElementById('placar_b');
 
-    placar_p.innerText = p_pontos;
-    placar_b.innerText = b_pontos;
+    placarJogador.innerText = pontosJogador;
+    placarBot.innerText = pontosBot;
 }
 
-function verificaFim() {
-    if (botHold && plrHold) {
-        const res = document.getElementById('resultado');
-        const msgm_res = document.getElementById('msgm_res');
+function verificarFimJogo() {
+    if (jogadorSegurou && botSegurou) {
+        const resultado = document.getElementById('resultado');
+        const mensagemResultado = document.getElementById('msgm_res');
 
-        if (p_pontos <= 21){
-            res.innerText = "VITÓRIA!";
-            if (b_pontos < p_pontos){
-                msgm_res.innerText = "Jogador fez mais pontos!";
+        if (pontosJogador <= 21) {
+            resultado.innerText = "VITÓRIA!";
+            if (pontosBot < pontosJogador) {
+                mensagemResultado.innerText = "Jogador fez mais pontos!";
             }
 
-            if (b_pontos > p_pontos){
-                if (b_pontos > 21){
-                    msgm_res.innerText = "Bot fez mais de 21 pontos!";
-                } else  if (b_pontos == 21){
-                    res.innerText = "DERROTA!";
-                    msgm_res.innerText = "Bot fez 21 pontos!";
+            if (pontosBot > pontosJogador) {
+                if (pontosBot > 21) {
+                    mensagemResultado.innerText = "Bot fez mais de 21 pontos!";
+                } else if (pontosBot == 21) {
+                    resultado.innerText = "DERROTA!";
+                    mensagemResultado.innerText = "Bot fez 21 pontos!";
                 } else {
-                    res.innerText = "DERROTA!";
-                    msgm_res.innerText = "Bot fez mais pontos!";
+                    resultado.innerText = "DERROTA!";
+                    mensagemResultado.innerText = "Bot fez mais pontos!";
                 }
             }
 
-            if(p_pontos == 21){
-                msgm_res.innerText = "Jogador fez 21 pontos!";
+            if (pontosJogador == 21) {
+                mensagemResultado.innerText = "Jogador fez 21 pontos!";
             }
 
-            if (b_pontos == p_pontos){
-                res.innerText = "EMPATE!";
-                msgm_res.innerText = "Ambos fizeram a mesma quantidade de pontos!";
+            if (pontosBot == pontosJogador) {
+                resultado.innerText = "EMPATE!";
+                mensagemResultado.innerText = "Ambos fizeram a mesma quantidade de pontos!";
             }
         } else {
-            res.innerText = "DERROTA!";
-            if(b_pontos <= 21){
-                msgm_res.innerText = "Jogador fez mais de 21 pontos!";
+            resultado.innerText = "DERROTA!";
+            if (pontosBot <= 21) {
+                mensagemResultado.innerText = "Jogador fez mais de 21 pontos!";
 
-                if (b_pontos > p_pontos) msgm_res.innerText = "Bot fez mais pontos!";
-                if (b_pontos == 21) msgm_res.innerText = "Bot fez 21 pontos!";
+                if (pontosBot > pontosJogador) mensagemResultado.innerText = "Bot fez mais pontos!";
+                if (pontosBot == 21) mensagemResultado.innerText = "Bot fez 21 pontos!";
             }
 
-            if(b_pontos > 21){
-                res.innerText = "EMPATE!";
-                msgm_res.innerText = "Ambos fizeram mais de 21 pontos!";
+            if (pontosBot > 21) {
+                resultado.innerText = "EMPATE!";
+                mensagemResultado.innerText = "Ambos fizeram mais de 21 pontos!";
             }
         }
-       
+
         document.getElementById('overlay').style.display = 'block';
         document.getElementById('telaFim').style.display = 'block';
     }
 }
 
-function selecionaCarta(jogando) {
-    const carta_selec = document.createElement('img');
-    let naipe = RNG(5);
-    if (coringas_deck == 0) naipe = RNG(4);
+function selecionarCarta(jogando) {
+    const cartaSelecionada = document.createElement('img');
+    let naipe = gerarNumeroAleatorio(5);
+    if (quantidadeCoringas == 0) naipe = gerarNumeroAleatorio(4);
     if (naipe != 4) {
-        let carta = RNG(13);
+        let carta = gerarNumeroAleatorio(13);
         switch (naipe) {
             case 0:
-                carta_selec.src = cps + cartas[carta] + '.png';
+                cartaSelecionada.src = caminhoCopas + valoresCartas[carta] + '.png';
                 break;
             case 1:
-                carta_selec.src = spd + cartas[carta] + '.png';
+                cartaSelecionada.src = caminhoEspadas + valoresCartas[carta] + '.png';
                 break;
             case 2:
-                carta_selec.src = ors + cartas[carta] + '.png';
+                cartaSelecionada.src = caminhoOuros + valoresCartas[carta] + '.png';
                 break;
             case 3:
-                carta_selec.src = ps + cartas[carta] + '.png';
+                cartaSelecionada.src = caminhoPaus + valoresCartas[carta] + '.png';
                 break;
         }
         if (jogando == 1) {
-            plyr1[p_cartas] = cartas[carta];
+            maoJogador[quantidadeCartasJogador] = valoresCartas[carta];
         } else {
-            bot[b_cartas] = cartas[carta];
+            maoBot[quantidadeCartasBot] = valoresCartas[carta];
         }
     } else {
-        let carta = RNG(coringas_deck);
+        let carta = gerarNumeroAleatorio(quantidadeCoringas);
         let aux;
 
         if (jogando == 1) {
-            plyr1[p_cartas] = coringas[carta];
+            maoJogador[quantidadeCartasJogador] = cartasCoringa[carta];
         } else {
-            bot[b_cartas] = coringas[carta];
+            maoBot[quantidadeCartasBot] = cartasCoringa[carta];
         }
 
-        carta_selec.src = crg + coringas[carta] + '.png';
+        cartaSelecionada.src = caminhoCoringas + cartasCoringa[carta] + '.png';
 
-        aux = coringas[coringas_deck - 1];
-        coringas[coringas_deck - 1] = coringas[carta];
-        coringas[carta] = aux;
-        coringas_deck--;
+        aux = cartasCoringa[quantidadeCoringas - 1];
+        cartasCoringa[quantidadeCoringas - 1] = cartasCoringa[carta];
+        cartasCoringa[carta] = aux;
+        quantidadeCoringas--;
     }
 
-    return carta_selec;
+    return cartaSelecionada;
 }
 
-// ------------------------------------------------------------------------------ FUNCOES BOTOES
+//  FUNÇÕES BOTOES
 
-function draw() {
-    if (p_cartas < 5) {
-        const carta_selec = selecionaCarta(1);
+function tirarCarta() {
+    if (quantidadeCartasJogador < 5) {
+        const cartaSelecionada = selecionarCarta(1);
 
         //----- padrao da carta
-        carta_selec.style.width = c_wth;
-        carta_selec.style.height = c_hth;
-        carta_selec.style.borderRadius = c_brdR;
-        carta_selec.style.backgroundColor = 'white';
+        cartaSelecionada.style.width = larguraCarta;
+        cartaSelecionada.style.height = alturaCarta;
+        cartaSelecionada.style.borderRadius = raioBordaCarta;
+        cartaSelecionada.style.backgroundColor = 'white';
         // --------------------
 
-        var posicao = document.getElementById('p_c_' + p_cartas);
-        posicao.appendChild(carta_selec);
+        const posicao = document.getElementById('p_c_' + quantidadeCartasJogador);
+        posicao.appendChild(cartaSelecionada);
 
-        p_cartas++;
-        teste(1);
-        calcPontos();
+        quantidadeCartasJogador++;
+
+        // DEBUG
+        // mostrarMao(1);
+
+        calcularPontos();
     }
-    if (p_cartas == 5) hold();
+    if (quantidadeCartasJogador == 5) segurarCarta();
 
-    verificaFim();
-    if (!botHold) botJoga();
+    verificarFimJogo();
+    if (!botSegurou) botJoga();
 }
 
-function hold() {
-    plrHold = true;
+function segurarCarta() {
+    jogadorSegurou = true;
     document.getElementById('p_isHold').innerText = 'HOLD';
-    calcPontos();
+    calcularPontos();
 
     btnDraw.disabled = true;
     btnHold.disabled = true;
@@ -345,19 +349,19 @@ function hold() {
     btnHold.classList.replace('btnhold', 'btnhold_des');
     btnDraw.classList.replace('btndraw', 'btndraw_des');
 
-    if (!botHold) {
+    if (!botSegurou) {
         botJoga();
     } else {
-        verificaFim();
+        verificarFimJogo();
     }
 }
 
-function restart() {
+function reiniciarJogo() {
     location.reload();
 }
 
 document.addEventListener('DOMContentLoaded', function () {
-    btnDraw.addEventListener('click', draw);
-    btnHold.addEventListener('click', hold);
-    btnRestart.addEventListener('click', restart);
+    btnDraw.addEventListener('click', tirarCarta);
+    btnHold.addEventListener('click', segurarCarta);
+    btnRestart.addEventListener('click', reiniciarJogo);
 });
